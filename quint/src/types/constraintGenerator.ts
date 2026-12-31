@@ -31,7 +31,7 @@ import {
   isAnnotatedDef,
   isPropertyQualifier,
 } from '../ir/quintIr'
-import { QuintType, QuintVarType, rowNames, typeNames } from '../ir/quintTypes'
+import { QuintType, QuintVarType, typeNames } from '../ir/quintTypes'
 import { expressionToString, rowToString, typeToString } from '../ir/IRprinting'
 import { Either, left, mergeInMany, right } from '@sweet-monads/either'
 import { Error, ErrorTree, buildErrorLeaf, buildErrorTree, errorTreeToString } from '../errorTree'
@@ -325,8 +325,9 @@ export class ConstraintGeneratorVisitor implements IRVisitor {
     if (this.constraints.length > 0) {
       this.solveConstraints().map(subs => {
         // For every free name we are binding in the substitutions, the names occurring in the value of the substitution
-        // have to become free as well.
-        addBindingsToFreeTypes(tvs_before, subs)
+        // have to become free as well, in this definition and in the definitions that enclose it: their
+        // constraints are solved here too
+        this.tvs.forEach(free => addBindingsToFreeTypes(free, subs))
 
         if (isAnnotatedDef(def)) {
           checkAnnotationGenerality(subs, def.typeAnnotation).mapLeft(err =>
@@ -343,6 +344,9 @@ export class ConstraintGeneratorVisitor implements IRVisitor {
     this.fetchResult(def.expr.id).map(t => {
       this.addToResults(def.id, right(quantify(toQuantify, t.type)))
     })
+
+    // Keep only the definitions that are still open
+    this.tvs.delete(def.id)
   }
 
   enterAssume(e: QuintAssume) {
@@ -362,6 +366,8 @@ export class ConstraintGeneratorVisitor implements IRVisitor {
       this.addToResults(e.id, right(quantify(toQuantify, t.type)))
       this.constraints.push({ kind: 'eq', types: [t.type, { kind: 'bool' }], sourceId: e.id })
     })
+
+    this.tvs.delete(e.id)
   }
 
   private addToResults(exprId: bigint, result: Either<Error, TypeScheme>) {
@@ -502,23 +508,32 @@ function freeTypes(t: TypeScheme): QuantifiedVariables {
 }
 
 function addBindingsToFreeTypes(free: QuantifiedVariables, substitutions: Substitutions): void {
-  // Assumes substitutions are topologically sorted, i.e. [ t0 |-> (t1, t2), t1 |-> (t3, t4) ]
-  substitutions.forEach(s => {
-    switch (s.kind) {
-      case 'type':
-        if (free.typeVariables.has(s.name)) {
-          const names = typeNames(s.value)
-          names.typeVariables.forEach(v => free.typeVariables.add(v))
-          names.rowVariables.forEach(v => free.rowVariables.add(v))
-        }
-        return
-      case 'row':
-        if (free.rowVariables.has(s.name)) {
-          rowNames(s.value).forEach(v => free.rowVariables.add(v))
-        }
-        return
-    }
-  })
+  // A binding can come before the binding that makes its name free, as in [ t1 |-> Set[t2], t0 |-> List[t1] ],
+  // so go over the substitutions until no name is added
+  const size = () => free.typeVariables.size + free.rowVariables.size
+  let sizeBefore: number
+  do {
+    sizeBefore = size()
+    substitutions.forEach(s => {
+      switch (s.kind) {
+        case 'type':
+          if (free.typeVariables.has(s.name)) {
+            const names = typeNames(s.value)
+            names.typeVariables.forEach(v => free.typeVariables.add(v))
+            names.rowVariables.forEach(v => free.rowVariables.add(v))
+          }
+          return
+        case 'row':
+          if (free.rowVariables.has(s.name)) {
+            // The fields of the row can have type variables too, so it is not enough to collect its row variables
+            const names = typeNames({ kind: 'rec', fields: s.value })
+            names.typeVariables.forEach(v => free.typeVariables.add(v))
+            names.rowVariables.forEach(v => free.rowVariables.add(v))
+          }
+          return
+      }
+    })
+  } while (size() > sizeBefore)
 }
 
 function variablesDifference(a: QuantifiedVariables, b: QuantifiedVariables): QuantifiedVariables {

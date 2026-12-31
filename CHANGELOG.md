@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+- The type checker reports `Couldn't unify int and bool` for `def f(r) = { val a = r.t val b = r.h b == 1 and b == true }`. Before, a local definition could be used at two types when its type was part of the type of an enclosing parameter without annotation, here because another field is read first
+
 ### Security
 
 ## v0.35.1 -- 2026-12-23

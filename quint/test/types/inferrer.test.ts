@@ -352,36 +352,36 @@ module B {
     assert.includeDeepMembers(stringTypes, [[15n, '(str) => bool']])
   })
 
-  it('generalizes a local definition over the type of a field of its enclosing parameter', () => {
+  it('does not generalize a local definition over the type of a field of its enclosing parameter', () => {
     const defs = ['def f(r) = { val a = r.t val b = r.h b == 1 and b == true }']
 
     const [errors] = inferTypesForDefs(defs)
-    assert.isEmpty(errors)
+    assert.include([...errors.values()].map(errorTreeToString).join('\n'), "Couldn't unify int and bool")
   })
 
-  it('generalizes a local definition over a type bound after the type of its enclosing parameter', () => {
+  it('does not generalize a local definition over a type bound after the type of its enclosing parameter', () => {
     const defs = [
       'def f(p) = { def g(c, d) = Map(p -> p) == Map([c] -> [Set(d)]) g(Set(1), 1) and g(Set(true), true) }',
     ]
 
     const [errors] = inferTypesForDefs(defs)
-    assert.isEmpty(errors)
+    assert.include([...errors.values()].map(errorTreeToString).join('\n'), "Couldn't unify int and bool")
   })
 
-  it('generalizes a local definition over a type bound after a field of its enclosing parameter', () => {
+  it('does not generalize a local definition over a type bound after a field of its enclosing parameter', () => {
     const defs = [
       'def f(p) = { val a = p.t def g(c, d) = Map(p -> p) == Map({ t: 0, h: c } -> { t: 0, h: Set(d) }) g(Set(1), 1) and g(Set(true), true) }',
     ]
 
     const [errors] = inferTypesForDefs(defs)
-    assert.isEmpty(errors)
+    assert.include([...errors.values()].map(errorTreeToString).join('\n'), "Couldn't unify int and bool")
   })
 
-  it('generalizes a local definition over a type bound by a definition nested in it', () => {
+  it('does not generalize a local definition over a type bound by a definition nested in it', () => {
     const defs = ['def f(p) = { def g(q) = { val a = p.t q == a } g(1) and g(true) }']
 
     const [errors] = inferTypesForDefs(defs)
-    assert.isEmpty(errors)
+    assert.include([...errors.values()].map(errorTreeToString).join('\n'), "Couldn't unify int and bool")
   })
 
   it('considers annotations', () => {

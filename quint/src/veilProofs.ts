@@ -99,14 +99,22 @@ const KEPT_OPTIONS: readonly string[] = [
   'code',
 ]
 
-/** The name of the theorem that proves `property`, as Lean reads it. */
+/** The name of the theorem that proves `property`, for a message. */
 export function obligationName(property: string): string {
-  return leanIdent(`${property}_holds`)
+  return shown(leanIdent(`${property}_holds`))
 }
 
-/** `name` as a Lean identifier: as it is when it is one, else between guillemets. */
+/**
+ * `name` as a Lean identifier, between guillemets, since `I::c` or a Lean keyword such as `where` is none. Which
+ * names are keywords depends on the syntax that Lean and Veil declare, so every name is quoted.
+ */
 export function leanIdent(name: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_']*$/.test(name) ? name : `«${name}»`
+  return `«${name}»`
+}
+
+/** `text` for a message, without the guillemets of the names that read well without them. */
+function shown(text: string): string {
+  return text.replace(/«([A-Za-z_][A-Za-z0-9_']*)»/g, '$1')
 }
 
 /**
@@ -210,7 +218,7 @@ export function proofSource(
     if (!KEPT_OPTIONS.includes(name)) {
       return left(`${file}'s quint_module sets ${name}, which changes the spec that the proofs are about`)
     }
-    if (name === 'main' && value !== moduleName) {
+    if (name === 'main' && unguillemet(value) !== moduleName) {
       return left(`${file}'s quint_module loads the module ${value}, not ${moduleName}`)
     }
   }
@@ -222,7 +230,9 @@ export function proofSource(
   const inModuleSystem = imports.slice(0, importLine).some(line => /^\s*module\s*$/.test(line))
   // `veil module` takes the place of the `quint_module` command, on as many lines, which keeps the file's
   // errors on their lines.
-  const reopen = `veil module ${moduleName}${'\n'.repeat(proofs.slice(loadStart, loadEnd).split('\n').length - 1)}`
+  const reopen = `veil module ${leanIdent(moduleName)}${'\n'.repeat(
+    proofs.slice(loadStart, loadEnd).split('\n').length - 1
+  )}`
   const lines = `${proofs.slice(0, loadStart)}${reopen}${proofs.slice(loadEnd)}`.split('\n')
   const obligations = new Map([
     ...invariants.map(p => [p, `holds% ${leanIdent(p)}`] as const),
@@ -256,10 +266,10 @@ export function proofObligationsSource(
     '',
     `public import ${specModule}`,
     '',
-    `veil module ${moduleName}`,
+    `veil module ${leanIdent(moduleName)}`,
     '',
     ...[...obligations.values()].flatMap((obligation, i) => [`axiom ${proofObligationName(i)} : ${obligation}`, '']),
-    `end ${moduleName}`,
+    `end ${leanIdent(moduleName)}`,
     '',
   ].join('\n')
 }
@@ -443,7 +453,7 @@ export function proofChecksFromAudit(
       return {
         property,
         status: 'not proved',
-        reason: `${obligationName(property)} does not prove ${obligation}`,
+        reason: `${obligationName(property)} does not prove ${shown(obligation)}`,
       }
     }
     const extra = audit.axioms.filter(a => !STANDARD_AXIOMS.includes(a))

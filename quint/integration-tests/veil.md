@@ -186,9 +186,7 @@ exit: 1
 
 ### A module or an invariant named after a Lean keyword
 
-`transition` and `safety` are keywords in Lean's Veil syntax.
-
-FIXME: the generated Lean file ends with `end transition`, and a symbolic check asserts `¬ safety`, which Lean cannot parse.
+`transition` and `safety` are keywords in Lean's Veil syntax, so the generated Lean file quotes them.
 
 <!-- !test in names that are Lean keywords -->
 ```
@@ -203,14 +201,16 @@ module transition {
 }
 EOF
 for flags in "" "--symbolic --max-steps=2"; do
-  quint verify --backend veil $flags --invariant=safety "$tmp/transition.qnt" 2>&1 | grep -oE "Missing name after .end.|^\[violation\]|^error: found.*"
+  quint verify --backend veil $flags --invariant=safety "$tmp/transition.qnt" 2>&1 | grep -oE "^\[violation\]|^error: .*"
 done
 ```
 
 <!-- !test out names that are Lean keywords -->
 ```
-Missing name after `end`
-Missing name after `end`
+[violation]
+error: found a counterexample
+[violation]
+error: safety is violated
 ```
 
 ### Invariant violations write ITF to file when `--out-itf` is specified

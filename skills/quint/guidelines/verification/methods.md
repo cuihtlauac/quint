@@ -371,8 +371,9 @@ end two_phase_commit
 
 The theorem of a property `p` is named `p_holds`, which is how the check finds it. A temporal property
 `q` is named in `(temporalProps := [q])` of `quint_module`, and its theorem states `holds_temporal% q`. A name that is not
-a Lean identifier is written between guillemets, as `«p»`. The comment above each theorem is the
-claim of the Lean option.
+a Lean identifier, or that is a keyword of Lean or Veil, is written between guillemets, as `«p»`. The
+same holds for the name of the module, in `(main := «transition»)` and in `end «transition»`. The
+comment above each theorem is the claim of the Lean option.
 
 The proofs are checked by this command, with the path of the file and every property that it proves:
 

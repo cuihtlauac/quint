@@ -81,7 +81,7 @@ its own definition.
 
 | Option | What it does |
 | --- | --- |
-| `(main := M)` | The main module of the spec, as `quint compile --main` takes it |
+| `(main := M)` | The main module of the spec, as `quint compile --main` takes it. A name that is a keyword of Lean or Veil is quoted, as `«transition»` |
 | `(init := i)`, `(step := s)` | The initial and step actions, when they are not `init` and `step` |
 | `(invariants := [a, b])` | Definitions to state as Veil invariants, besides those that the compiled spec names and those declared `invariant`. A name that is not a definition of the main module is refused. |
 | `(temporalProps := [p, q])` | Temporal properties to state as Veil `temporal` declarations, which `#temporal_check` checks |

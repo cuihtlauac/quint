@@ -86,7 +86,7 @@ describe("the Lean file that builds a spec's checker", () => {
   it('builds the compiled checker without running it, and closes the module it opened', () => {
     assert.include(source, 'set_option veil.modelChecker.buildOnly true')
     assert.include(source, '#model_check compiled {} {}')
-    assert.isTrue(source.trimEnd().endsWith('end two_phase_commit_3'))
+    assert.isTrue(source.trimEnd().endsWith('end «two_phase_commit_3»'))
   })
 
   it('builds the checker of the temporal properties instead, for a temporal check', () => {
@@ -120,7 +120,7 @@ describe("the Lean file that checks a spec's inductive invariant", () => {
   it('checks the initializer and every action, keeping the assignments of the initializer, and closes the module', () => {
     assert.include(source, '(initEquations := false)')
     assert.include(source, '#quint_check_induction\n')
-    assert.isTrue(source.trimEnd().endsWith('end mutex'))
+    assert.isTrue(source.trimEnd().endsWith('end «mutex»'))
   })
 
   it('checks only the initializer, with its assignments as equations, to show the state it reaches', () => {
@@ -137,16 +137,16 @@ describe("the Lean file that checks a spec's inductive invariant", () => {
 describe("the Lean file that has #updr search for a spec's inductive invariant", () => {
   const source = synthesisSource('/tmp/spec.json', 'two_phase_commit', ['consistency', 'q::keys::stages'])
 
-  it('loads the spec in the encoding SMT reasons about, with the invariants it names, quoted where they must be', () => {
+  it('loads the spec in the encoding SMT reasons about, with the invariants it names, quoted', () => {
     assert.include(
       source,
-      'quint_module "/tmp/spec.json" (smt := true) (declared := false) (invariants := [consistency, «q::keys::stages»])\n'
+      'quint_module "/tmp/spec.json" (smt := true) (declared := false) (invariants := [«consistency», «q::keys::stages»])\n'
     )
   })
 
   it('has #updr certify what it finds, and closes the module', () => {
     assert.include(source, '\n#updr certify\n')
-    assert.isTrue(source.trimEnd().endsWith('end two_phase_commit'))
+    assert.isTrue(source.trimEnd().endsWith('end «two_phase_commit»'))
   })
 })
 
@@ -156,16 +156,16 @@ describe('the Lean file of a bounded symbolic check', () => {
   const sourceLines = source.split('\n')
 
   it('loads the spec in the encoding SMT reasons about, with each invariant that a query names once', () => {
-    assert.include(source, '(smt := true) (declared := false) (invariants := [consistency])\n')
+    assert.include(source, '(smt := true) (declared := false) (invariants := [«consistency»])\n')
   })
 
   it('asks each query as an unsat trace of its number of steps, which ends where the invariant fails', () => {
     assert.deepEqual(
       lines.map(l => sourceLines.slice(l - 1, sourceLines.indexOf('}', l - 1) + 1).join('\n')),
       [
-        'unsat trace [quint_query_0] {\n  assert ¬ consistency\n}',
-        'unsat trace [quint_query_1] {\n  any action\n  assert ¬ consistency\n}',
-        'unsat trace [quint_query_2] {\n  any 2 actions\n  assert ¬ consistency\n}',
+        'unsat trace [quint_query_0] {\n  assert ¬ «consistency»\n}',
+        'unsat trace [quint_query_1] {\n  any action\n  assert ¬ «consistency»\n}',
+        'unsat trace [quint_query_2] {\n  any 2 actions\n  assert ¬ «consistency»\n}',
       ]
     )
   })
@@ -180,7 +180,7 @@ describe('the Lean module that loads a spec for the checks of its proofs', () =>
   it('loads the spec with the options of the proof file, and does nothing else in its module', () => {
     assert.equal(
       moduleSource('S0123.json', 'flag', options, []),
-      'module\n\npublic import Quint\n\nquint_module "S0123.json" (main := flag) (invariants := [typed, down])\n\nend flag\n'
+      'module\n\npublic import Quint\n\nquint_module "S0123.json" (main := flag) (invariants := [typed, down])\n\nend «flag»\n'
     )
   })
 

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+- `quint verify --backend veil` accepts a main module named after a keyword of Lean or Veil, such as `transition`. With `--symbolic`, `--synthesize-invariant` or `--proofs`, it also accepts an invariant named after one, such as `safety`. Before, Lean could not parse the file that Quint generated
+
 ### Security
 
 ## v0.35.1 -- 2026-12-23

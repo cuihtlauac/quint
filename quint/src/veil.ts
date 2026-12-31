@@ -473,7 +473,7 @@ export function moduleSource(
     load,
     '',
     ...commands.flatMap(c => [c, '']),
-    `end ${moduleName}`,
+    `end ${leanIdent(moduleName)}`,
     '',
   ].join('\n')
 }
@@ -491,10 +491,9 @@ export function checkerSource(
   what: VeilCheck,
   stateConstraints: string[]
 ): string {
-  // Quoted, since `I::c` or a Lean keyword is no Lean identifier.
   const constrained =
     stateConstraints.length > 0
-      ? [{ name: 'stateConstraints', value: `[${stateConstraints.map(c => `«${c}»`).join(', ')}]` }]
+      ? [{ name: 'stateConstraints', value: `[${stateConstraints.map(leanIdent).join(', ')}]` }]
       : []
   const options = [
     { name: 'declared', value: 'false' },

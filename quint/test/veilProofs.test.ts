@@ -36,7 +36,7 @@ describe('the Lean file that checks a proof file', () => {
 
   it('imports the module that loads the compiled spec, and re-opens its module where the file loads the spec', () => {
     assert.equal(lines[2], 'public import Quint.Cache.S0123 public import Quint')
-    assert.equal(lines[4], 'veil module flag')
+    assert.equal(lines[4], 'veil module «flag»')
     assert.equal(lines[5], '')
     assert.deepEqual(lines.slice(6, 12), PROOFS.split('\n').slice(6, 12))
   })
@@ -68,7 +68,7 @@ describe('the Lean file that checks a proof file', () => {
           .split('\n')
 
         assert.equal(checking[2], 'import Quint.Cache.P0.Bridge -- the steps')
-        assert.equal(checking[3], `veil module flag${loadLines === 1 ? '  -- loads' : ''}`)
+        assert.equal(checking[3], `veil module «flag»${loadLines === 1 ? '  -- loads' : ''}`)
         assert.deepEqual(checking.slice(3 + loadLines, 4 + loadLines), ['theorem typed_holds : holds% typed := by'])
         assert.equal(checking[checking.length - 1], 'end flag')
         assert.equal(checking.length, proofs.split('\n').length)
@@ -109,15 +109,28 @@ describe('the Lean file that checks a proof file', () => {
       '',
       'public import Quint.Cache.S0123',
       '',
-      'veil module flag',
+      'veil module «flag»',
       '',
-      'axiom quint_proof_obligation_0 : holds% typed',
+      'axiom quint_proof_obligation_0 : holds% «typed»',
       '',
-      'axiom quint_proof_obligation_1 : holds_temporal% settles',
+      'axiom quint_proof_obligation_1 : holds_temporal% «settles»',
       '',
-      'end flag',
+      'end «flag»',
       '',
     ])
+  })
+
+  it('reads the main module that the file quotes, as it must when the name is a Lean keyword', () => {
+    const quoted = PROOFS.replace('(main := flag)', '(main := «transition»)')
+
+    assert.include(
+      sources(proofSource(quoted, 'transition', ['typed'])).source('Quint.Cache.S0'),
+      'veil module «transition»'
+    )
+    assert.equal(
+      refusal(proofSource(quoted, 'flag', ['typed'])),
+      "the proof file's quint_module loads the module «transition», not flag"
+    )
   })
 
   it('refuses a file that loads no spec, or more than one', () => {
@@ -179,7 +192,7 @@ describe('the other files of a proof', () => {
       'import Quint.Cache.S0 import Quint',
       'import Quint.Cache.P1.Lemmas',
       '',
-      'veil module flag',
+      'veil module «flag»',
       '',
     ])
     assert.equal(bridge?.length, folder.get('Bridge')?.join('\n').split('\n').length)

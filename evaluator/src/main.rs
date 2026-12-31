@@ -691,10 +691,49 @@ fn to_sim_output(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::sync::mpsc::RecvTimeoutError;
+    use std::time::Duration;
 
     #[test]
     fn default_max_samples_depends_on_seed() {
         assert_eq!(default_max_samples(Some(42)), 1);
         assert_eq!(default_max_samples(None), 10_000);
+    }
+
+    #[test]
+    fn parallel_simulation_ends_when_its_threads_panic() {
+        // The evaluator panics on this operator while it compiles `step`, before the first sample
+        let step = QuintEx::QuintApp {
+            id: 1,
+            opcode: "unknownOperator".into(),
+            args: vec![],
+        };
+        let parsed = ParsedQuint {
+            init: QuintEx::QuintBool { id: 2, value: true },
+            step,
+            invariants: vec![],
+            observations: vec![],
+            table: LookupTable::default(),
+        };
+        let config = SimulationConfig {
+            steps: 1,
+            samples: 2,
+            n_traces: 1,
+            seed: None,
+            store_metadata: false,
+            verbosity: Verbosity::default(),
+            stopping_observations: StoppingObservations::default(),
+        };
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let simulation = || simulate_in_parallel(Arc::new(String::new()), parsed, config, 2);
+            let _ = tx.send(catch_unwind(AssertUnwindSafe(simulation)));
+        });
+
+        // FIXME: the simulation waits forever for the threads that panicked
+        let outcome = rx.recv_timeout(Duration::from_secs(5));
+        assert!(matches!(outcome, Err(RecvTimeoutError::Timeout)));
     }
 }

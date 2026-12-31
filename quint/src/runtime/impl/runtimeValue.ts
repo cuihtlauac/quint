@@ -523,6 +523,14 @@ export interface RuntimeValue extends ValueObject, Iterable<RuntimeValue> {
   cardinality(): Either<QuintError, bigint>
 
   /**
+   * If the result is set-like, does it have finitely many elements?
+   * The answer does not require enumerating the set.
+   *
+   * @return true, if the set is finite
+   */
+  isFinite(): boolean
+
+  /**
    * Convert a runtime value to a Quint expression.
    *
    * This function always returns sets in the normalized representation,
@@ -800,6 +808,10 @@ abstract class RuntimeValueBase implements RuntimeValue {
 
   cardinality(): Either<QuintError, bigint> {
     return right(0n)
+  }
+
+  isFinite(): boolean {
+    return true
   }
 
   toQuintEx(gen: IdGenerator): QuintEx {
@@ -1339,6 +1351,11 @@ class RuntimeValueCrossProd extends RuntimeValueBase implements RuntimeValue {
       })
   }
 
+  isFinite(): boolean {
+    // A product with an empty component is empty, even if other components are infinite
+    return this.sets.some(isEmptySet) || this.sets.every(s => s.isFinite())
+  }
+
   pick(positions: Iterator<bigint>): Either<QuintError, RuntimeValue> {
     const elems: Either<QuintError, RuntimeValue[]> = mergeInMany(
       this.sets.map(elemSet => elemSet.pick(positions))
@@ -1426,6 +1443,10 @@ class RuntimeValuePowerset extends RuntimeValueBase implements RuntimeValue {
 
   cardinality(): Either<QuintError, bigint> {
     return this.baseSet.cardinality().map(c => 2n ** c)
+  }
+
+  isFinite(): boolean {
+    return this.baseSet.isFinite()
   }
 
   pick(positions: Iterator<bigint>): Either<QuintError, RuntimeValue> {
@@ -1556,6 +1577,14 @@ class RuntimeValueMapSet extends RuntimeValueBase implements RuntimeValue {
       .mapLeft((errors): QuintError => {
         return { code: 'QNT501', message: errors.map(quintErrorToString).join('\n') }
       })
+  }
+
+  isFinite(): boolean {
+    if (this.domainSet.isFinite() && this.rangeSet.isFinite()) {
+      return true
+    }
+    // There is one map from an empty domain, and at most one to a range with at most one element
+    return isEmptySet(this.domainSet) || hasAtMostOneElement(this.rangeSet)
   }
 
   pick(positions: Iterator<bigint>): Either<QuintError, RuntimeValue> {
@@ -1693,6 +1722,10 @@ class RuntimeValueInfSet extends RuntimeValueBase implements RuntimeValue {
     return left({ code: 'QNT514', message: `Cardinality of ${this.kind} is infinite` })
   }
 
+  isFinite(): boolean {
+    return false
+  }
+
   toQuintEx(gen: IdGenerator): QuintEx {
     // return the built-in name
     return {
@@ -1781,6 +1814,23 @@ function isEmptySet(value: RuntimeValue): boolean {
   if (value instanceof RuntimeValueSet || value instanceof RuntimeValueInterval) {
     const cardinality = value.cardinality()
     return cardinality.isRight() && cardinality.value === 0n
+  }
+  return false
+}
+
+// Whether a set has zero or one element, without enumerating it.
+function hasAtMostOneElement(value: RuntimeValue): boolean {
+  if (value instanceof RuntimeValueCrossProd) {
+    return isEmptySet(value) || value.sets.every(hasAtMostOneElement)
+  }
+  if (value instanceof RuntimeValueMapSet) {
+    return isEmptySet(value.domainSet) || hasAtMostOneElement(value.rangeSet)
+  }
+  if (value instanceof RuntimeValuePowerset) {
+    return isEmptySet(value.baseSet)
+  }
+  if (value instanceof RuntimeValueSet || value instanceof RuntimeValueInterval) {
+    return value.cardinality().unwrapOr(2n) <= 1n
   }
   return false
 }

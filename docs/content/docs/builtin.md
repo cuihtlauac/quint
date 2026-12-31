@@ -355,7 +355,7 @@ Signature: `pure def isFinite: (Set[a]) => bool`
 
 ```quint
 assert(Set(1, 2, 3).isFinite())
-assert(!Nat.isFinite())
+assert(not(Nat.isFinite()))
 ```
 
 ## size

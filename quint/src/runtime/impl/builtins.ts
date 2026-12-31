@@ -549,8 +549,7 @@ export function builtinLambda(op: string): (ctx: Context, args: RuntimeValue[]) 
       // The size of a set.
       return (_, args) => args[0].cardinality().map(rv.mkInt)
     case 'isFinite':
-      // at the moment, we support only finite sets, so just return true
-      return _args => right(rv.mkBool(true))
+      return (_, args) => right(rv.mkBool(args[0].isFinite()))
 
     case 'to':
       // Construct a set of integers from a to b.

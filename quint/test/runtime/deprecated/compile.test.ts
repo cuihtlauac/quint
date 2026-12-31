@@ -328,9 +328,30 @@ describe('compiling specs to runtime values', () => {
       assertResultAsString(input, 'true')
     })
 
-    it('isFinite is true for infinite sets', () => {
-      assertResultAsString('Nat.isFinite()', 'true')
-      assertResultAsString('Int.powerset().isFinite()', 'true')
+    it('isFinite is false for infinite sets', () => {
+      assertResultAsString('Nat.isFinite()', 'false')
+      assertResultAsString('Int.isFinite()', 'false')
+      assertResultAsString('Int.powerset().isFinite()', 'false')
+      assertResultAsString('tuples(Int, Set(1)).isFinite()', 'false')
+      assertResultAsString('Set(1).setOfMaps(Int).isFinite()', 'false')
+      assertResultAsString('Int.setOfMaps(Set(1, 2)).isFinite()', 'false')
+      assertResultAsString('Int.setOfMaps(1.to(1000).powerset()).isFinite()', 'false')
+    })
+
+    it('isFinite does not enumerate finite sets', () => {
+      assertResultAsString('1.to(1000).powerset().isFinite()', 'true')
+      assertResultAsString('1.to(1000).setOfMaps(1.to(1000)).isFinite()', 'true')
+    })
+
+    it('isFinite is true for finite sets built from infinite sets', () => {
+      assertResultAsString('tuples(Int, Set()).isFinite()', 'true')
+      assertResultAsString('Set().setOfMaps(Int).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(Set()).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(Set(1)).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(tuples(Int, Set())).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(Int.setOfMaps(Set())).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(Set().setOfMaps(Int)).isFinite()', 'true')
+      assertResultAsString('Int.setOfMaps(Set().powerset()).isFinite()', 'true')
     })
 
     it('computes a flat set', () => {

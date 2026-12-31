@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+- `isFinite` is `false` for `Int`, `Nat`, and the infinite sets that `powerset`, `tuples` and `setOfMaps` build from them. It was always `true` in both evaluators (#286)
+
 ### Security
 
 ## v0.35.1 -- 2026-12-23

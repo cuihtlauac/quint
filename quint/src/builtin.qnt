@@ -272,7 +272,7 @@ module builtin {
   ///
   /// ```quint
   /// assert(Set(1, 2, 3).isFinite())
-  /// assert(!Nat.isFinite())
+  /// assert(not(Nat.isFinite()))
   /// ```
   pure def isFinite(s): (Set[a]) => bool
 

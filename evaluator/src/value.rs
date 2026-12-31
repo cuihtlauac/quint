@@ -579,6 +579,44 @@ impl Value {
         }
     }
 
+    /// Check if a set is finite, without having to enumerate it.
+    pub fn is_finite_set(&self) -> bool {
+        match self.view() {
+            ValueRef::Set(_) | ValueRef::Interval(_, _) => true,
+            // A product with an empty component is empty, even if other components are infinite
+            ValueRef::CrossProduct(sets) => {
+                self.is_empty_set() || sets.iter().all(Value::is_finite_set)
+            }
+            ValueRef::PowerSet(base) => base.is_finite_set(),
+            // There is one map from an empty domain, and at most one to a range with at most one
+            // element
+            ValueRef::MapSet(domain, range) => {
+                (domain.is_finite_set() && range.is_finite_set())
+                    || domain.is_empty_set()
+                    || range.has_at_most_one_element()
+            }
+            ValueRef::InfiniteInt | ValueRef::InfiniteNat => false,
+            _ => panic!("is_finite_set not implemented for {self:?}"),
+        }
+    }
+
+    /// Check if a set has zero or one element, without having to enumerate it.
+    fn has_at_most_one_element(&self) -> bool {
+        match self.view() {
+            ValueRef::Set(set) => set.len() <= 1,
+            ValueRef::Interval(start, end) => start >= end,
+            ValueRef::CrossProduct(sets) => {
+                self.is_empty_set() || sets.iter().all(Value::has_at_most_one_element)
+            }
+            ValueRef::PowerSet(base) => base.is_empty_set(),
+            ValueRef::MapSet(domain, range) => {
+                domain.is_empty_set() || range.has_at_most_one_element()
+            }
+            ValueRef::InfiniteInt | ValueRef::InfiniteNat => false,
+            _ => panic!("has_at_most_one_element not implemented for {self:?}"),
+        }
+    }
+
     /// Check for membership of a value in a set, without having to enumerate
     /// the set.
     pub fn contains(&self, elem: &Value) -> Result<bool, QuintError> {

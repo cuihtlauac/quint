@@ -444,9 +444,32 @@ fn interval_is_finite() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
-fn infinite_sets_are_finite() -> Result<(), Box<dyn std::error::Error>> {
-    assert_from_string("Nat.isFinite()", "true")?;
-    assert_from_string("Int.powerset().isFinite()", "true")
+fn infinite_sets_are_not_finite() -> Result<(), Box<dyn std::error::Error>> {
+    assert_from_string("Nat.isFinite()", "false")?;
+    assert_from_string("Int.isFinite()", "false")?;
+    assert_from_string("Int.powerset().isFinite()", "false")?;
+    assert_from_string("tuples(Int, Set(1)).isFinite()", "false")?;
+    assert_from_string("Set(1).setOfMaps(Int).isFinite()", "false")?;
+    assert_from_string("Int.setOfMaps(Set(1, 2)).isFinite()", "false")?;
+    assert_from_string("Int.setOfMaps(1.to(1000).powerset()).isFinite()", "false")
+}
+
+#[test]
+fn large_sets_are_finite() -> Result<(), Box<dyn std::error::Error>> {
+    assert_from_string("1.to(1000).powerset().isFinite()", "true")?;
+    assert_from_string("1.to(1000).setOfMaps(1.to(1000)).isFinite()", "true")
+}
+
+#[test]
+fn finite_sets_built_from_infinite_sets() -> Result<(), Box<dyn std::error::Error>> {
+    assert_from_string("tuples(Int, Set()).isFinite()", "true")?;
+    assert_from_string("Set().setOfMaps(Int).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(Set()).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(Set(1)).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(tuples(Int, Set())).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(Int.setOfMaps(Set())).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(Set().setOfMaps(Int)).isFinite()", "true")?;
+    assert_from_string("Int.setOfMaps(Set().powerset()).isFinite()", "true")
 }
 
 #[test]

@@ -612,10 +612,7 @@ pub fn compile_eager_op(op: &str) -> CompiledExprWithArgs {
         },
 
         // Whether a set is finite.
-        "isFinite" => |_env, _args| {
-            // at the moment, we support only finite sets, so just return true
-            Ok(Value::bool(true))
-        },
+        "isFinite" => |_env, args| Ok(Value::bool(args[0].is_finite_set())),
         // Construct a set of integers from a to b.
         "to" => |_env, args| {
             if int_cmp(&args[0], &args[1]).is_gt() {

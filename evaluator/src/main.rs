@@ -6,6 +6,7 @@
 
 use std::fs::{self, File};
 use std::io::{self, BufWriter};
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -448,6 +449,7 @@ fn evaluate_at_state_from_stdin() -> eyre::Result<()> {
 /// Run simulation in parallel. It splits the `nruns` across `nthreads`. It
 /// returns the outcome of the first non-successful thread, or the last
 /// successful if all succeeded.
+/// If a thread panics, it resumes that panic.
 fn simulate_in_parallel(
     source: Arc<String>,
     parsed: ParsedQuint,
@@ -508,8 +510,11 @@ fn simulate_in_parallel(
                     verbosity,
                     stopping_observations,
                 };
-                let result = parsed.simulate(config, reporter);
-                let outcome = to_sim_output(source, result);
+                // Send a panic too: the loop below waits for one message from each thread
+                let outcome = catch_unwind(AssertUnwindSafe(|| {
+                    let result = parsed.simulate(config, reporter);
+                    to_sim_output(source, result)
+                }));
                 let _ = out_tx.send(outcome);
             })
             .expect("failed to spawn simulator thread");
@@ -527,7 +532,11 @@ fn simulate_in_parallel(
     let mut observed: Option<(Vec<SimulationTrace>, Vec<usize>)> = None;
 
     loop {
-        let outcome = out_rx.recv().expect("closed channel");
+        // The thread that panicked has already printed the panic message
+        let outcome = out_rx
+            .recv()
+            .expect("closed channel")
+            .unwrap_or_else(|panic| resume_unwind(panic));
         samples += outcome.samples;
         last_trace_statistics = outcome.trace_statistics;
 
@@ -691,8 +700,6 @@ fn to_sim_output(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::panic::{catch_unwind, AssertUnwindSafe};
-    use std::sync::mpsc::RecvTimeoutError;
     use std::time::Duration;
 
     #[test]
@@ -732,8 +739,13 @@ mod tests {
             let _ = tx.send(catch_unwind(AssertUnwindSafe(simulation)));
         });
 
-        // FIXME: the simulation waits forever for the threads that panicked
-        let outcome = rx.recv_timeout(Duration::from_secs(5));
-        assert!(matches!(outcome, Err(RecvTimeoutError::Timeout)));
+        let outcome = rx
+            .recv_timeout(Duration::from_secs(60))
+            .expect("the simulation did not end");
+        let panic = outcome.err().expect("the simulation did not panic");
+        assert_eq!(
+            panic.downcast_ref::<String>().map(String::as_str),
+            Some("Unknown eager op: unknownOperator")
+        );
     }
 }

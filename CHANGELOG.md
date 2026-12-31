@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+- `quint run` ends with `QNT516` and the panic message when the Rust evaluator panics while its simulator threads compile the spec. Before, it waited forever and printed nothing
+
 ### Security
 
 ## v0.35.1 -- 2026-12-23

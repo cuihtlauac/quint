@@ -444,6 +444,12 @@ fn interval_is_finite() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+fn infinite_sets_are_finite() -> Result<(), Box<dyn std::error::Error>> {
+    assert_from_string("Nat.isFinite()", "true")?;
+    assert_from_string("Int.powerset().isFinite()", "true")
+}
+
+#[test]
 fn set_is_flat() -> Result<(), Box<dyn std::error::Error>> {
     assert_from_string("Set(1, 3 - 1, 3)", "Set(1, 2, 3)")
 }

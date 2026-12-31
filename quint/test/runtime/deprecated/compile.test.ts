@@ -328,6 +328,11 @@ describe('compiling specs to runtime values', () => {
       assertResultAsString(input, 'true')
     })
 
+    it('isFinite is true for infinite sets', () => {
+      assertResultAsString('Nat.isFinite()', 'true')
+      assertResultAsString('Int.powerset().isFinite()', 'true')
+    })
+
     it('computes a flat set', () => {
       const input = 'Set(1, 3 - 1, 3)'
       assertResultAsString(input, 'Set(1, 2, 3)')

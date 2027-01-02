@@ -330,14 +330,15 @@ module B {
     assert.match([...errors.values()].map(errorTreeToString)[0], RegExp(`Couldn't unify empty and row`))
   })
 
-  it('accepts a non-applicable case on a type with one constructor', () => {
+  it('reports a type error for a non-applicable case on a type with one constructor', () => {
     const defs = ['type T = A(int)', 'val nonApplicable = match A(1) { A(x) => x | B(y) => y }']
 
     const [errors, _] = inferTypesForDefs(defs)
-    assert.isEmpty(errors)
+    assert.isNotEmpty(errors)
+    assert.match([...errors.values()].map(errorTreeToString)[0], RegExp(`Couldn't unify empty and row`))
   })
 
-  it('accepts arguments of different sum types matched on the same constructor', () => {
+  it('reports a type error for arguments of different sum types matched on the same constructor', () => {
     const [errors, _] = inferTypesForModules(`
       module P { type T = A(int) | B(int) }
       module Q { type T = A(int) | C(bool) }
@@ -352,10 +353,11 @@ module B {
         val x = same(P::B(1), Q::C(true))
       }`)
 
-    assert.isEmpty(errors)
+    assert.isNotEmpty(errors)
+    assert.match([...errors.values()].map(errorTreeToString)[0], RegExp('Incompatible tails for rows'))
   })
 
-  it('rejects a constructor of a type declared after a wider type with the same constructor', () => {
+  it('accepts a constructor of a type declared after a wider type with the same constructor', () => {
     const [errors, _] = inferTypesForModules(`
       module Wide { type T = E(int) | B(bool) }
       module One { type T = B(bool) }
@@ -365,8 +367,7 @@ module B {
         val c: One::T = One::B(true)
       }`)
 
-    assert.isNotEmpty(errors)
-    assert.match([...errors.values()].map(errorTreeToString)[0], RegExp(`Couldn't unify empty and row`))
+    assert.isEmpty(errors)
   })
 
   it('reports a type error for non-exhaustive match', () => {

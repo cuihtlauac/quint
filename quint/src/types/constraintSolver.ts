@@ -98,7 +98,7 @@ export function solveConstraint(
 export function unify(table: LookupTable, t1: QuintType, t2: QuintType): Either<ErrorTree, Substitutions> {
   const location = `Trying to unify ${typeToString(t1)} and ${typeToString(t2)}`
 
-  if (typeToString(t1) === typeToString(t2)) {
+  if (typeToString(t1) === typeToString(t2) && !hasRowVariables(t1) && !hasRowVariables(t2)) {
     return right([])
   } else if (t1.kind === 'var') {
     return bindType(t1.name, t2).mapLeft(msg => buildErrorLeaf(location, msg))
@@ -150,7 +150,13 @@ export function unifyRows(table: LookupTable, r1: Row, r2: Row): Either<ErrorTre
   const location = `Trying to unify ${rowToString(ra)} and ${rowToString(rb)}`
 
   // Standard comparison and variable binding
-  if (rowToString(ra) === rowToString(rb)) {
+  if (ra.kind === 'var' && rb.kind === 'var' && ra.name === rb.name) {
+    return right([])
+  } else if (
+    rowToString(ra) === rowToString(rb) &&
+    !hasRowVariables({ kind: 'rec', fields: ra }) &&
+    !hasRowVariables({ kind: 'rec', fields: rb })
+  ) {
     return right([])
   } else if (ra.kind === 'var') {
     return bindRow(ra.name, rb).mapLeft(msg => buildErrorLeaf(location, msg))
@@ -204,6 +210,12 @@ export function unifyRows(table: LookupTable, r1: Row, r2: Row): Either<ErrorTre
   } else {
     return left(buildErrorLeaf(location, `Couldn't unify ${ra.kind} and ${rb.kind}`))
   }
+}
+
+/* Types with row variables can print alike and differ: sum types are printed
+ * without theirs, so an open sum type looks like the closed one. */
+function hasRowVariables(t: QuintType): boolean {
+  return typeNames(t).rowVariables.size > 0
 }
 
 function unifyWithAlias(table: LookupTable, t1: QuintConstType, t2: QuintType) {

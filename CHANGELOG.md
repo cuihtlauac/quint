@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+
+- `quint verify` no longer fails with an error from Apalache on a spec that compares values of a sum type with one constructor, picks one with `oneOf`, or updates a record that holds one (#1492, #2002, #2021, #2022)
+- The type checker rejects `match A(1) { | A(n) => n | B(n) => n }` with `type T = A(int)`, and `A(1) == C(1)` with `type T = A(int)` and `type U = C(int)`, instead of accepting them. It accepts `val c: One::T = One::B(true)`, with `type T = B(bool)` in `One`, when a module declared before `One` has a type `E(int) | B(bool)`, instead of rejecting it
+
 ### Security
 
 ## v0.35.1 -- 2026-12-23

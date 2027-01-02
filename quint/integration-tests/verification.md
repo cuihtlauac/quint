@@ -99,6 +99,14 @@ quint verify --invariant inv,inv2 ../examples/verification/defaultOpNames.qnt
 quint verify ./testFixture/apalache/genericRowParam.qnt
 ```
 
+### Can verify `testFixture/apalache/oneConstructor.qnt`
+
+<!-- !test check oneConstructor -->
+```
+quint verify --max-steps=2 --invariant=inv ./testFixture/apalache/oneConstructor.qnt && \
+quint verify --max-steps=2 --invariant=inv --main=oneConstructorEq ./testFixture/apalache/oneConstructor.qnt
+```
+
 ### Can verify `testFixture/apalache/polyStateVar.qnt`
 
 <!-- !test check can verify polyStateVar.qnt -->

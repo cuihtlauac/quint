@@ -253,7 +253,7 @@ describe('unify', () => {
     result.map(subs => assert.deepEqual(substitutionsToString(subs), '[ a |-> str, b |-> int ]'))
   })
 
-  it('leaves the row of an open sum type unified with a closed one', () => {
+  it('closes the row of an open sum type unified with a closed one', () => {
     const open: QuintType = {
       kind: 'sum',
       fields: {
@@ -267,7 +267,7 @@ describe('unify', () => {
     const result = unify(table, { kind: 'set', elem: open }, { kind: 'set', elem: closed })
 
     assert.isTrue(result.isRight())
-    result.map(subs => assert.deepEqual(substitutionsToString(subs), '[  ]'))
+    result.map(subs => assert.deepEqual(substitutionsToString(subs), '[ r |-> {} ]'))
   })
 
   it('unifies an open sum type with itself', () => {

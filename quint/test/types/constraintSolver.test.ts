@@ -5,7 +5,7 @@ import { parseRowOrThrow, parseTypeOrThrow } from '../../src/types/parser'
 import { Constraint } from '../../src/types/base'
 import { substitutionsToString } from '../../src/types/printing'
 import { Substitutions } from '../../src/types/substitutions'
-import { Row, sumType, unitType } from '../../src/ir/quintTypes'
+import { QuintType, Row, sumType, unitType } from '../../src/ir/quintTypes'
 import { errorTreeToString } from '../../src/errorTree'
 import { LookupTable } from '../../src/names/base'
 
@@ -251,6 +251,39 @@ describe('unify', () => {
 
     assert.isTrue(result.isRight())
     result.map(subs => assert.deepEqual(substitutionsToString(subs), '[ a |-> str, b |-> int ]'))
+  })
+
+  it('leaves the row of an open sum type unified with a closed one', () => {
+    const open: QuintType = {
+      kind: 'sum',
+      fields: {
+        kind: 'row',
+        fields: [{ fieldName: 'A', fieldType: { kind: 'int' } }],
+        other: { kind: 'var', name: 'r' },
+      },
+    }
+    const closed = sumType([['A', { kind: 'int' }]])
+
+    const result = unify(table, { kind: 'set', elem: open }, { kind: 'set', elem: closed })
+
+    assert.isTrue(result.isRight())
+    result.map(subs => assert.deepEqual(substitutionsToString(subs), '[  ]'))
+  })
+
+  it('unifies an open sum type with itself', () => {
+    const open: QuintType = {
+      kind: 'sum',
+      fields: {
+        kind: 'row',
+        fields: [{ fieldName: 'A', fieldType: { kind: 'int' } }],
+        other: { kind: 'var', name: 'r' },
+      },
+    }
+
+    const result = unify(table, open, open)
+
+    assert.isTrue(result.isRight())
+    result.map(subs => assert.deepEqual(subs, []))
   })
 
   it("returns error when variable occurs in the other type's body", () => {
